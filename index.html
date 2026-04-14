@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#0d0b1e"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="WorkOut"/>
+<link rel="manifest" href="manifest.json"/>
+<title>WorkOut</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0d0b1e;--bg2:#141228;--bg3:#1c1935;--pu:#a78bfa;--gr:#34d399;--am:#fbbf24;--ro:#fb7185;--bl:#60a5fa;--tx:#f0ece4;--mu:#6b7280;--br:rgba(255,255,255,0.07)}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,sans-serif;min-height:100vh;overflow-x:hidden}
+#header{padding:calc(env(safe-area-inset-top,0px)+22px) 20px 14px;position:sticky;top:0;z-index:10;background:rgba(13,11,30,.96);border-bottom:1px solid var(--br)}
+#content{padding:12px 16px 100px}
+#nav{position:fixed;bottom:0;left:0;right:0;padding:8px 0 calc(env(safe-area-inset-bottom,0px)+6px);background:rgba(13,11,30,.97);border-top:1px solid var(--br);display:flex;z-index:20}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:var(--mu);cursor:pointer;font-family:inherit;font-size:10px;letter-spacing:.5px;padding:5px 0;transition:color .2s}
+.nb.on{color:var(--pu)}
+.nb svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hd-title{font-size:22px;font-weight:700;letter-spacing:-.5px}
+.hd-sub{font-size:11px;color:var(--mu);margin-top:2px}
+/* Sections */
+.sec{margin-bottom:14px;border-radius:14px;background:var(--bg2);border:1px solid var(--br);overflow:hidden}
+.sh{padding:11px 15px;border-bottom:1px solid var(--br);background:var(--bg3);display:flex;align-items:center;justify-content:space-between}
+.sh-l{display:flex;align-items:center;gap:9px}
+.sa{width:3px;height:18px;border-radius:2px;flex-shrink:0}
+.st{font-size:15px;font-weight:600}
+.sb{padding:13px 15px}
+/* Session picker */
+.sess-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sess-btn{padding:22px 14px;border-radius:14px;border:2px solid rgba(255,255,255,.07);background:rgba(255,255,255,.04);color:var(--tx);cursor:pointer;font-family:inherit;text-align:center;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:10px}
+.sess-btn:active{transform:scale(.97)}
+.sess-ico{font-size:36px}
+.sess-name{font-size:15px;font-weight:700}
+.sess-desc{font-size:11px;color:var(--mu);line-height:1.4}
+.sess-btn.lower{border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.05)}
+.sess-btn.upper{border-color:rgba(167,139,250,.3);background:rgba(167,139,250,.05)}
+/* Flow */
+.flow-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.back-btn{background:none;border:none;color:var(--pu);font-family:inherit;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:4px;padding:0}
+.clear-btn{background:rgba(255,255,255,.07);border:none;color:var(--mu);font-family:inherit;font-size:12px;cursor:pointer;padding:7px 14px;border-radius:20px}
+.sec-note{font-size:11px;color:var(--am);background:rgba(251,191,36,.08);border-radius:8px;padding:7px 11px;margin-bottom:11px;display:flex;align-items:center;gap:6px}
+/* Stretch items */
+.stretch-item{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;cursor:pointer;background:rgba(255,255,255,.03);margin-bottom:6px;user-select:none;border:1px solid transparent;transition:all .15s}
+.stretch-item:last-child{margin-bottom:0}
+.stretch-item.done{background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.2)}
+.s-box{width:23px;height:23px;border-radius:7px;flex-shrink:0;border:2px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;transition:all .15s;font-size:12px;font-weight:700}
+.stretch-item.done .s-box{border-color:var(--gr);background:var(--gr);color:#000}
+.s-label{font-size:13px;color:#bbb;transition:all .15s}
+.stretch-item.done .s-label{color:var(--tx)}
+/* Exercise picker */
+.mg-label{font-size:10px;color:var(--mu);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;margin-top:16px;padding:0 2px}
+.mg-label:first-child{margin-top:0}
+.ex-opt{padding:12px 13px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);cursor:pointer;font-family:inherit;text-align:left;transition:all .2s;width:100%;margin-bottom:6px}
+.ex-opt:last-of-type{margin-bottom:0}
+.ex-opt.selected{border-color:var(--pu);background:rgba(167,139,250,.1)}
+.ex-opt.done{border-color:var(--gr);background:rgba(52,211,153,.08)}
+.ex-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ex-name{font-size:13px;color:var(--tx);font-weight:500}
+.ex-meta{font-size:11px;color:var(--mu);margin-top:3px}
+.ex-weight{font-size:11px;color:var(--am);margin-left:6px;font-weight:600}
+.ex-tick{width:22px;height:22px;border-radius:6px;border:2px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;font-weight:700;transition:all .15s}
+.ex-opt.selected .ex-tick{border-color:var(--pu)}
+.ex-opt.done .ex-tick{border-color:var(--gr);background:var(--gr);color:#000}
+.ex-hint{font-size:10px;color:var(--mu);padding:2px 2px 8px;font-style:italic}
+/* Cardio */
+.cardio-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.cardio-btn{padding:14px 10px;border-radius:11px;border:2px solid rgba(255,255,255,.07);background:rgba(255,255,255,.04);color:var(--mu);cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;text-align:center;transition:all .2s}
+.cardio-btn .c-ico{font-size:22px;display:block;margin-bottom:6px}
+.cardio-btn.on{border-color:var(--bl);background:rgba(96,165,250,.1);color:var(--bl)}
+.cardio-info{border-radius:10px;padding:14px;background:rgba(96,165,250,.07);border:1px solid rgba(96,165,250,.18)}
+.cardio-stats{display:grid;gap:8px;margin-top:10px}
+.c-stat{background:var(--bg3);border-radius:9px;padding:10px 6px;text-align:center}
+.c-stat-val{font-size:20px;font-weight:700;color:var(--bl);line-height:1}
+.c-stat-lbl{font-size:9px;color:var(--mu);letter-spacing:1px;text-transform:uppercase;margin-top:3px}
+.cardio-done{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:9px;cursor:pointer;user-select:none;border:1px solid transparent;transition:all .15s}
+.cardio-done.done{background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.2)}
+/* Body map */
+.body-map-wrap{display:flex;gap:8px;justify-content:center;margin-bottom:8px}
+.body-side{flex:1;max-width:155px}
+.body-side-lbl{text-align:center;font-size:10px;color:var(--mu);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.body-svg{width:100%;cursor:pointer;display:block}
+.body-outline{fill:#1e1a3a;stroke:rgba(167,139,250,.25);stroke-width:1}
+.body-detail{fill:none;stroke:rgba(167,139,250,.12);stroke-width:.8}
+.muscle-area{fill:rgba(167,139,250,.15);stroke:rgba(167,139,250,.35);stroke-width:1;transition:all .2s;cursor:pointer}
+.muscle-area:hover{fill:rgba(167,139,250,.35);stroke:var(--pu)}
+.muscle-area.active{fill:rgba(167,139,250,.45);stroke:var(--pu);stroke-width:1.5}
+.muscle-panel{border-radius:13px;background:var(--bg2);border:1px solid var(--br);overflow:hidden;margin-top:10px}
+.muscle-panel-header{padding:12px 15px;background:var(--bg3);border-bottom:1px solid var(--br);display:flex;align-items:center;gap:8px}
+.muscle-ex-list{padding:13px 15px}
+.equip-group{margin-bottom:12px}
+.equip-group:last-child{margin-bottom:0}
+.equip-lbl{font-size:10px;color:var(--bl);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.muscle-ex-item{padding:8px 12px;border-radius:8px;background:rgba(255,255,255,.04);margin-bottom:5px;font-size:13px;color:var(--tx);border-left:3px solid var(--pu)}
+.muscle-ex-item:last-child{margin-bottom:0}
+/* Settings edit UI */
+.theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.theme-btn{padding:14px 8px;border-radius:12px;border:2px solid rgba(255,255,255,.07);cursor:pointer;font-family:inherit;font-size:11px;font-weight:600;text-align:center;transition:all .2s;background:rgba(255,255,255,.04);color:var(--tx)}
+.theme-btn.on{border-color:var(--pu)}
+.theme-swatch{width:28px;height:28px;border-radius:50%;margin:0 auto 7px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.edit-card{background:var(--bg3);border-radius:11px;padding:12px;margin-bottom:8px;border:1px solid var(--br)}
+.edit-card:last-of-type{margin-bottom:0}
+.edit-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.edit-card-name{font-size:13px;font-weight:600;color:var(--tx)}
+.edit-card-meta{font-size:11px;color:var(--mu);margin-top:2px}
+.edit-card-btns{display:flex;align-items:center;gap:4px}
+.arr-btn{background:none;border:none;cursor:pointer;padding:5px 6px;color:var(--mu);font-size:13px;line-height:1;border-radius:5px}
+.arr-btn:active{background:rgba(255,255,255,.1)}
+.arr-btn:disabled{opacity:.2;cursor:default}
+.icon-btn{background:none;border:none;cursor:pointer;padding:5px;border-radius:6px;display:flex;align-items:center;justify-content:center}
+.icon-btn.edit{color:var(--pu)}
+.icon-btn.del{color:var(--ro)}
+.edit-fields{display:flex;flex-direction:column;gap:7px}
+.ef-row{display:flex;flex-direction:column;gap:3px}
+.ef-lbl{font-size:10px;color:var(--mu);letter-spacing:1px;text-transform:uppercase}
+.ef-inp{width:100%;padding:9px 11px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:var(--tx);font-family:inherit;font-size:13px;outline:none}
+.ef-inp:focus{border-color:var(--pu)}
+.ef-save-row{display:flex;gap:7px;margin-top:4px}
+.ef-save-btn{flex:1;padding:9px;border-radius:9px;border:none;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.add-row{display:flex;gap:8px;margin-top:10px}
+.add-inp{flex:1;padding:9px 11px;border-radius:9px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:var(--tx);font-family:inherit;font-size:13px;outline:none}
+.add-inp:focus{border-color:var(--gr)}
+.add-btn-g{padding:9px 14px;border-radius:9px;border:none;background:var(--gr);color:#000;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.set-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--br)}
+.set-row:last-child{border-bottom:none}
+.set-lbl{font-size:13px;color:var(--tx)}
+.set-sub{font-size:11px;color:var(--mu);margin-top:1px}
+.set-inp{width:90px;padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:var(--tx);font-family:inherit;font-size:13px;text-align:right;outline:none}
+.set-inp:focus{border-color:var(--pu)}
+.set-section-lbl{font-size:10px;color:var(--mu);letter-spacing:1.5px;text-transform:uppercase;margin:14px 0 8px}
+.divider{height:1px;background:var(--br);margin:10px 0 14px}
+#toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%) translateY(8px);background:var(--pu);color:#fff;padding:8px 16px;border-radius:18px;font-size:12px;opacity:0;transition:all .25s;pointer-events:none;z-index:99;white-space:nowrap}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+::-webkit-scrollbar{width:0}
+@keyframes up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.fd{animation:up .22s ease}
+</style>
+</head>
+<body>
+<div id="header">
+  <div class="hd-title" id="hd-title">WorkOut</div>
+  <div class="hd-sub" id="hd-sub">Your gym guide</div>
+</div>
+<div id="content"></div>
+<nav id="nav">
+  <button class="nb on" id="nb-body" onclick="goTab('body')">
+    <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6.5 8.5a1 1 0 0 0-.9.6C5 10.5 4.5 12 4.5 13.5c0 1 .4 2 1 2.7L5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1l-.5-4.8c.6-.7 1-1.7 1-2.7 0-1.5-.5-3-1.1-4.4a1 1 0 0 0-.9-.6h-11z"/></svg>
+    Body
+  </button>
+  <button class="nb" id="nb-workout" onclick="goTab('workout')">
+    <svg viewBox="0 0 24 24"><path d="M6 5v14M18 5v14M2 9h4M18 9h4M2 15h4M18 15h4"/></svg>
+    Workout
+  </button>
+  <button class="nb" id="nb-settings" onclick="goTab('settings')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    Settings
+  </button>
+</nav>
+<input type="file" id="wo-import" accept=".json" style="display:none" onchange="doImport(event)"/>
+<div id="toast"></div>
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+var TAB="body", SESSION=null, SET_SESSION=null, ACTIVE_MUSCLE=null;
+var WK_STATE={stretches:{},exercises:{},cardio:null,cardioDone:false};
+var EDIT_STATE={};
+
+// ── Themes ────────────────────────────────────────────────────────────────────
+var THEMES={
+  midnight:{name:"Midnight",emoji:"🌙",bg:"#0d0b1e",bg2:"#141228",bg3:"#1c1935",pu:"#a78bfa",gr:"#34d399",am:"#fbbf24",ro:"#fb7185",bl:"#60a5fa",tx:"#f0ece4",mu:"#6b7280"},
+  forest:{name:"Forest",emoji:"🌿",bg:"#0a1a0f",bg2:"#102016",bg3:"#162b1e",pu:"#6ee7b7",gr:"#34d399",am:"#fbbf24",ro:"#fb7185",bl:"#60a5fa",tx:"#e8f5e9",mu:"#5a7a62"},
+  ocean:{name:"Ocean",emoji:"🌊",bg:"#051525",bg2:"#071e33",bg3:"#0a2a45",pu:"#60a5fa",gr:"#34d399",am:"#fbbf24",ro:"#fb7185",bl:"#93c5fd",tx:"#e0f2fe",mu:"#4a7a9b"},
+  sunset:{name:"Sunset",emoji:"🌅",bg:"#1a0a05",bg2:"#261208",bg3:"#331a0a",pu:"#fb923c",gr:"#34d399",am:"#fbbf24",ro:"#fb7185",bl:"#60a5fa",tx:"#fff7ed",mu:"#7a5a42"},
+  slate:{name:"Slate",emoji:"🩶",bg:"#0f1117",bg2:"#181b23",bg3:"#21252f",pu:"#94a3b8",gr:"#34d399",am:"#fbbf24",ro:"#fb7185",bl:"#60a5fa",tx:"#f1f5f9",mu:"#64748b"},
+  rose:{name:"Rose",emoji:"🌸",bg:"#1a080e",bg2:"#240d14",bg3:"#30121c",pu:"#f472b6",gr:"#34d399",am:"#fbbf24",ro:"#fb7185",bl:"#60a5fa",tx:"#fff1f5",mu:"#7a4a56"}
+};
+
+// ── Default session data ───────────────────────────────────────────────────────
+var DEFAULTS={
+  lower:{
+    label:"Lower Body",emoji:"🦵",color:"var(--am)",desc:"Quads, hamstrings, glutes & calves",
+    pre:[
+      "Standing hamstring toe touches \u2014 slow & controlled (10 reps)",
+      "Hip openers \u2014 lateral leg swings (10 each side)",
+      "Hip circles (10 each direction)",
+      "Torso rotations (10 each side)",
+      "Heel & calf stretch against wall (30 secs each leg)",
+      "Seated forward fold \u2014 legs out straight, reach for toes (30 secs)",
+      "Frog stretch \u2014 deep squat hold (30\u201345 secs)"
+    ],
+    post:[
+      "Standing quad stretch (30 secs each)",
+      "Seated hamstring stretch (30 secs each)",
+      "Pigeon pose (45 secs each side)",
+      "90/90 hip stretch (45 secs each side)",
+      "Hip flexor lunge stretch (30 secs each)",
+      "Standing calf stretch against wall (30 secs each)",
+      "Frog stretch (30\u201345 secs)",
+      "Seated spinal twist (30 secs each)",
+      "Child's pose (45 secs)"
+    ],
+    muscles:[
+      {id:"quads",label:"Quads",exercises:[
+        {id:"leg-press",name:"Leg Press",reps:"4 sets \u00d7 12 reps"},
+        {id:"leg-ext",name:"Leg Extension",reps:"3 sets \u00d7 15 reps"},
+        {id:"goblet-squat",name:"Goblet Squat",reps:"3 sets \u00d7 12 reps"}
+      ]},
+      {id:"hamstrings",label:"Hamstrings",exercises:[
+        {id:"leg-curl",name:"Leg Curl",reps:"3 sets \u00d7 12 reps"},
+        {id:"rdl",name:"Romanian Deadlift",reps:"3 sets \u00d7 10 reps"},
+        {id:"sumo-squat",name:"Sumo Squat",reps:"3 sets \u00d7 12 reps"}
+      ]},
+      {id:"glutes",label:"Glutes & Adductors",exercises:[
+        {id:"hip-thrust-mach",name:"Hip Thrust Machine",reps:"4 sets \u00d7 12 reps"},
+        {id:"step-ups",name:"Step Ups",reps:"3 sets \u00d7 12 each leg"},
+        {id:"hip-abduction",name:"Seated Hip Abduction",reps:"3 sets \u00d7 15 reps"},
+        {id:"hip-adduction",name:"Seated Hip Adduction",reps:"3 sets \u00d7 15 reps"}
+      ]},
+      {id:"calves",label:"Calves",exercises:[
+        {id:"calf-raise",name:"Calf Raise",reps:"4 sets \u00d7 20 reps"},
+        {id:"seated-calf",name:"Seated Calf Raise",reps:"3 sets \u00d7 20 reps"}
+      ]},
+      {id:"core-lower",label:"Core",exercises:[
+        {id:"plank-lower",name:"Plank Hold",reps:"3 sets \u00d7 45 secs",isPlank:true}
+      ]}
+    ],
+    cardio:{tread_speed:"5",tread_incline:"5",tread_time:"20",stair_speed:"4",stair_time:"10"}
+  },
+  upper:{
+    label:"Upper Body",emoji:"\ud83d\udcaa",color:"var(--pu)",desc:"Back, chest, shoulders, biceps & triceps",
+    pre:[
+      "Neck rolls \u2014 slow & controlled (30 secs each direction)",
+      "Shoulder rolls \u2014 forward & back (10 each direction)",
+      "Arm circles \u2014 forward & back (15 secs each direction)",
+      "Torso rotations (10 each side)",
+      "Cross-body shoulder stretch (20 secs each arm)",
+      "Chest opener \u2014 hands clasped behind back (20 secs)",
+      "Wrist circles & flexor stretch (20 secs each hand)"
+    ],
+    post:[
+      "Doorway chest stretch (30 secs)",
+      "Cross-body shoulder stretch (30 secs each)",
+      "Overhead tricep stretch (30 secs each)",
+      "Thread the needle \u2014 thoracic rotation (30 secs each side)",
+      "Child's pose (45 secs)",
+      "Seated spinal twist (30 secs each)",
+      "Wrist flexor & extensor stretch (20 secs each)",
+      "Neck side stretch (20 secs each side)",
+      "Standing forward fold (30 secs)"
+    ],
+    muscles:[
+      {id:"back",label:"Back",exercises:[
+        {id:"lat-pull",name:"Lat Pulldown",reps:"4 sets \u00d7 12 reps"},
+        {id:"seated-row",name:"Seated Cable Row",reps:"4 sets \u00d7 12 reps"},
+        {id:"db-row",name:"Single Arm Dumbbell Row",reps:"3 sets \u00d7 12 each"}
+      ]},
+      {id:"chest",label:"Chest",exercises:[
+        {id:"chest-press",name:"Chest Press Machine",reps:"4 sets \u00d7 12 reps"},
+        {id:"inc-db",name:"Incline Dumbbell Press",reps:"3 sets \u00d7 10 reps"},
+        {id:"chest-fly",name:"Seated Chest Fly Machine",reps:"3 sets \u00d7 12 reps"}
+      ]},
+      {id:"shoulders",label:"Shoulders",exercises:[
+        {id:"db-press",name:"Dumbbell Shoulder Press",reps:"4 sets \u00d7 12 reps"},
+        {id:"lat-raise",name:"Lateral Raise",reps:"3 sets \u00d7 15 reps"},
+        {id:"front-raise",name:"Front Raise",reps:"3 sets \u00d7 12 reps"},
+        {id:"face-pull",name:"Cable Face Pull",reps:"3 sets \u00d7 15 reps"},
+        {id:"rear-delt",name:"Rear Delt Fly",reps:"3 sets \u00d7 15 reps"}
+      ]},
+      {id:"biceps",label:"Biceps",exercises:[
+        {id:"db-curl",name:"Dumbbell Bicep Curl",reps:"3 sets \u00d7 12 reps"},
+        {id:"hammer-curl",name:"Hammer Curl",reps:"3 sets \u00d7 12 reps"},
+        {id:"cable-curl",name:"Cable Curl",reps:"3 sets \u00d7 15 reps"}
+      ]},
+      {id:"triceps",label:"Triceps",exercises:[
+        {id:"tri-push",name:"Tricep Pushdown",reps:"3 sets \u00d7 15 reps"},
+        {id:"oh-tri",name:"Overhead Tricep Extension",reps:"3 sets \u00d7 12 reps"},
+        {id:"cable-tri",name:"Cable Tricep Kickback",reps:"3 sets \u00d7 15 each"}
+      ]},
+      {id:"core-upper",label:"Core",exercises:[
+        {id:"plank-upper",name:"Plank Hold",reps:"3 sets \u00d7 45 secs",isPlank:true}
+      ]}
+    ],
+    cardio:{tread_speed:"5",tread_incline:"5",tread_time:"20",stair_speed:"4",stair_time:"10"}
+  }
+};
+
+// ── Body map data ─────────────────────────────────────────────────────────────
+var BODY_MUSCLES={
+  chest_f:{label:"Chest (Pectorals)",side:"front",groups:[
+    {equip:"Machine",exercises:["Chest Press Machine","Seated Chest Fly Machine","Pec Deck Machine"]},
+    {equip:"Dumbbells",exercises:["Dumbbell Bench Press","Incline Dumbbell Press","Dumbbell Chest Fly"]},
+    {equip:"Cable",exercises:["Cable Chest Fly","Low Cable Crossover"]}
+  ]},
+  shoulders_f:{label:"Shoulders (Deltoids)",side:"front",groups:[
+    {equip:"Dumbbells",exercises:["Shoulder Press","Lateral Raise","Front Raise","Rear Delt Fly"]},
+    {equip:"Cable",exercises:["Cable Face Pull","Cable Lateral Raise"]},
+    {equip:"Machine",exercises:["Shoulder Press Machine","Lateral Raise Machine"]}
+  ]},
+  biceps_f:{label:"Biceps",side:"front",groups:[
+    {equip:"Dumbbells",exercises:["Dumbbell Bicep Curl","Hammer Curl","Concentration Curl"]},
+    {equip:"Cable",exercises:["Cable Curl","Cable Hammer Curl"]},
+    {equip:"Machine",exercises:["Preacher Curl Machine"]}
+  ]},
+  abs_f:{label:"Abs & Core",side:"front",groups:[
+    {equip:"Bodyweight",exercises:["Plank Hold","Bicycle Crunch","Leg Raise","Dead Bug"]},
+    {equip:"Cable",exercises:["Cable Crunch","Pallof Press"]},
+    {equip:"Dumbbells",exercises:["Russian Twist","Dumbbell Side Bend"]}
+  ]},
+  quads_f:{label:"Quadriceps",side:"front",groups:[
+    {equip:"Machine",exercises:["Leg Press","Leg Extension","Hack Squat Machine"]},
+    {equip:"Dumbbells / Bodyweight",exercises:["Goblet Squat","Walking Lunges","Step Ups","Bulgarian Split Squat"]}
+  ]},
+  hip_f:{label:"Hip Flexors & Adductors",side:"front",groups:[
+    {equip:"Machine",exercises:["Seated Hip Adduction Machine","Seated Hip Abduction Machine"]},
+    {equip:"Bodyweight",exercises:["Hip Flexor Lunge Stretch","90/90 Hip Stretch","Frog Stretch","Lateral Lunge"]}
+  ]},
+  calves_f:{label:"Calves",side:"front",groups:[
+    {equip:"Machine",exercises:["Seated Calf Raise Machine","Leg Press Calf Raise"]},
+    {equip:"Bodyweight / Dumbbells",exercises:["Standing Calf Raise","Single-Leg Calf Raise"]}
+  ]},
+  traps_b:{label:"Trapezius (Traps)",side:"back",groups:[
+    {equip:"Dumbbells",exercises:["Dumbbell Shrug","Rear Delt Fly","Upright Row"]},
+    {equip:"Cable",exercises:["Cable Face Pull","Cable Shrug"]}
+  ]},
+  lats_b:{label:"Lats & Upper Back",side:"back",groups:[
+    {equip:"Cable / Machine",exercises:["Lat Pulldown","Seated Cable Row","Cable Straight Arm Pulldown"]},
+    {equip:"Dumbbells",exercises:["Single Arm Dumbbell Row","Dumbbell Pullover"]},
+    {equip:"Bodyweight",exercises:["Pull-Up","Chin-Up"]}
+  ]},
+  triceps_b:{label:"Triceps",side:"back",groups:[
+    {equip:"Cable",exercises:["Tricep Pushdown","Overhead Cable Extension","Cable Kickback"]},
+    {equip:"Dumbbells",exercises:["Overhead Tricep Extension","Skull Crusher"]},
+    {equip:"Bodyweight",exercises:["Tricep Dips"]}
+  ]},
+  lowerback_b:{label:"Lower Back",side:"back",groups:[
+    {equip:"Machine",exercises:["Back Extension / Hyperextension Machine"]},
+    {equip:"Dumbbells",exercises:["Romanian Deadlift","Good Morning","Single Leg Deadlift"]},
+    {equip:"Bodyweight",exercises:["Bird Dog","Superman Hold","Cat-Cow Stretch"]}
+  ]},
+  glutes_b:{label:"Glutes",side:"back",groups:[
+    {equip:"Machine",exercises:["Hip Thrust Machine","Seated Hip Abduction","Cable Kickback Machine"]},
+    {equip:"Dumbbells / Bodyweight",exercises:["Dumbbell Hip Thrust","Step Ups","Walking Lunges"]},
+    {equip:"Cable",exercises:["Cable Kickback","Cable Pull-Through"]}
+  ]},
+  hamstrings_b:{label:"Hamstrings",side:"back",groups:[
+    {equip:"Machine",exercises:["Leg Curl Machine","Seated Leg Curl"]},
+    {equip:"Dumbbells",exercises:["Romanian Deadlift","Single Leg Deadlift"]},
+    {equip:"Bodyweight",exercises:["Nordic Curl","Glute Bridge"]}
+  ]}
+};
+
+// ── Storage ───────────────────────────────────────────────────────────────────
+function sto(){try{return JSON.parse(localStorage.getItem("wo2")||"{}")}catch(e){return{}}}
+function sav(x){try{localStorage.setItem("wo2",JSON.stringify(x))}catch(e){}}
+function genId(){return "id"+Date.now()+Math.floor(Math.random()*999)}
+
+// Stretches
+function getStretches(sk,phase){
+  var s=sto();var key=sk+"_"+phase;
+  if(s.str&&s.str[key])return s.str[key];
+  return DEFAULTS[sk][phase].map(function(n,i){return{id:"s"+i,name:n}});
+}
+function saveStretches(sk,phase,list){var s=sto();if(!s.str)s.str={};s.str[sk+"_"+phase]=list;sav(s)}
+
+// Exercises
+function getExercises(sk,mgId){
+  var s=sto();var key=sk+"_"+mgId;
+  if(s.ex&&s.ex[key])return s.ex[key];
+  var def=DEFAULTS[sk];
+  for(var i=0;i<def.muscles.length;i++){
+    if(def.muscles[i].id===mgId)return JSON.parse(JSON.stringify(def.muscles[i].exercises));
+  }
+  return [];
+}
+function saveExercises(sk,mgId,list){var s=sto();if(!s.ex)s.ex={};s.ex[sk+"_"+mgId]=list;sav(s)}
+
+// Weights
+function getWeight(exId){var s=sto();return(s.wt&&s.wt[exId])||""}
+function saveWeight(exId,val){var s=sto();if(!s.wt)s.wt={};if(val.trim())s.wt[exId]=val.trim();else delete s.wt[exId];sav(s)}
+
+// Cardio settings
+function getCardio(sk){
+  var s=sto();
+  if(s.cardio&&s.cardio[sk])return s.cardio[sk];
+  return JSON.parse(JSON.stringify(DEFAULTS[sk].cardio));
+}
+function saveCardio(sk,obj){var s=sto();if(!s.cardio)s.cardio={};s.cardio[sk]=obj;sav(s)}
+
+
+
+// Theme
+function getTheme(){return localStorage.getItem("wo-theme")||"midnight"}
+function applyTheme(key){
+  var t=THEMES[key]||THEMES.midnight,r=document.documentElement;
+  r.style.setProperty("--bg",t.bg);r.style.setProperty("--bg2",t.bg2);r.style.setProperty("--bg3",t.bg3);
+  r.style.setProperty("--pu",t.pu);r.style.setProperty("--gr",t.gr);r.style.setProperty("--am",t.am);
+  r.style.setProperty("--ro",t.ro);r.style.setProperty("--bl",t.bl);r.style.setProperty("--tx",t.tx);
+  r.style.setProperty("--mu",t.mu);localStorage.setItem("wo-theme",key);
+}
+function setTheme(key){applyTheme(key);render()}
+function showToast(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("on");setTimeout(function(){t.classList.remove("on")},2000)}
+
+// ── Nav ───────────────────────────────────────────────────────────────────────
+function goTab(t){
+  TAB=t;
+  var ids=["body","workout","settings"];
+  for(var i=0;i<ids.length;i++){
+    var el=document.getElementById("nb-"+ids[i]);
+    if(el){if(ids[i]===t)el.classList.add("on");else el.classList.remove("on")}
+  }
+  render();
+}
+
+function render(){
+  var c=document.getElementById("content");
+  var title=document.getElementById("hd-title");
+  var sub=document.getElementById("hd-sub");
+  if(!c)return;
+  if(TAB==="body"){
+    if(title)title.textContent="Body Map";
+    if(sub)sub.textContent="Tap a muscle to see exercises";
+    rBody(c);
+  } else if(TAB==="workout"){
+    if(title)title.textContent=SESSION?DEFAULTS[SESSION].label:"Workout";
+    if(sub)sub.textContent=SESSION?"":"Choose your session";
+    rWorkout(c);
+  } else {
+    if(title)title.textContent=SET_SESSION?"Edit: "+DEFAULTS[SET_SESSION].label:"Settings";
+    if(sub)sub.textContent=SET_SESSION?"Tap \u2715 to delete \u2022 \u2191\u2193 to reorder":"Themes & workout editor";
+    rSettings(c);
+  }
+}
+
+// ── Body Map ──────────────────────────────────────────────────────────────────
+function rBody(c){
+  var am=ACTIVE_MUSCLE;
+  var h="<div class='fd'><div class='body-map-wrap'>";
+  h+="<div class='body-side'><div class='body-side-lbl'>Front</div>";
+  h+="<svg class='body-svg' viewBox='0 0 110 290' xmlns='http://www.w3.org/2000/svg'>";
+  h+="<ellipse cx='55' cy='20' rx='13' ry='16' class='body-outline'/>";
+  h+="<ellipse cx='55' cy='22' rx='8' ry='10' class='body-detail'/>";
+  h+="<rect x='49' y='34' width='12' height='10' rx='3' class='body-outline'/>";
+  h+="<path d='M38 44 Q30 50 28 62 Q27 74 30 80 Q34 86 38 88 L38 100 Q44 106 55 107 Q66 106 72 100 L72 88 Q76 86 80 80 Q83 74 82 62 Q80 50 72 44 Q64 40 55 40 Q46 40 38 44 Z' class='body-outline'/>";
+  h+="<path d='M38 52 Q46 58 55 56 Q64 58 72 52' class='body-detail'/>";
+  h+="<path d='M30 72 Q27 80 30 88' class='body-detail'/><path d='M80 72 Q83 80 80 88' class='body-detail'/>";
+  h+="<path d='M28 46 Q20 52 18 66 L16 90 Q18 96 24 96 L26 90 Q28 80 30 68 L36 52 Z' class='body-outline'/>";
+  h+="<path d='M82 46 Q90 52 92 66 L94 90 Q92 96 86 96 L84 90 Q82 80 80 68 L74 52 Z' class='body-outline'/>";
+  h+="<path d='M16 90 Q14 104 15 118 L20 120 Q24 106 26 92 Z' class='body-outline'/>";
+  h+="<path d='M94 90 Q96 104 95 118 L90 120 Q86 106 84 92 Z' class='body-outline'/>";
+  h+="<path d='M38 100 Q30 104 28 114 L30 126 Q38 132 55 133 Q72 132 80 126 L82 114 Q80 104 72 100 Z' class='body-outline'/>";
+  h+="<path d='M30 124 Q26 140 26 166 L36 168 Q38 142 40 124 Z' class='body-outline'/>";
+  h+="<path d='M80 124 Q84 140 84 166 L74 168 Q72 142 70 124 Z' class='body-outline'/>";
+  h+="<ellipse cx='31' cy='170' rx='6' ry='5' class='body-outline'/><ellipse cx='79' cy='170' rx='6' ry='5' class='body-outline'/>";
+  h+="<path d='M25 174 Q24 200 26 222 L34 222 L36 174 Z' class='body-outline'/>";
+  h+="<path d='M85 174 Q86 200 84 222 L76 222 L74 174 Z' class='body-outline'/>";
+  h+="<ellipse cx='30' cy='228' rx='10' ry='6' class='body-outline'/><ellipse cx='80' cy='228' rx='10' ry='6' class='body-outline'/>";
+  h+=mz("chest_f","M40 50 Q48 58 55 56 Q62 58 70 50 Q66 44 55 43 Q44 44 40 50 Z",am);
+  h+=mz("shoulders_f","M28 46 Q22 50 20 60 L28 64 Q30 56 36 52 Z M82 46 Q88 50 90 60 L82 64 Q80 56 74 52 Z",am);
+  h+=mz("biceps_f","M18 66 Q16 76 16 88 L24 88 Q26 78 28 66 Z M92 66 Q94 76 94 88 L86 88 Q84 78 82 66 Z",am);
+  h+=mz("abs_f","M40 58 L70 58 L72 88 Q64 94 55 95 Q46 94 38 88 Z",am);
+  h+=mz("hip_f","M38 100 Q30 106 30 116 L40 118 L42 100 Z M72 100 Q80 106 80 116 L70 118 L68 100 Z",am);
+  h+=mz("quads_f","M28 126 Q24 144 26 164 L36 162 Q38 144 40 126 Z M82 126 Q86 144 84 164 L74 162 Q72 144 70 126 Z",am);
+  h+=mz("calves_f","M25 176 Q24 198 26 218 L33 218 L34 176 Z M85 176 Q86 198 84 218 L77 218 L76 176 Z",am);
+  h+="</svg></div>";
+  h+="<div class='body-side'><div class='body-side-lbl'>Back</div>";
+  h+="<svg class='body-svg' viewBox='0 0 110 290' xmlns='http://www.w3.org/2000/svg'>";
+  h+="<ellipse cx='55' cy='20' rx='13' ry='16' class='body-outline'/>";
+  h+="<rect x='49' y='34' width='12' height='10' rx='3' class='body-outline'/>";
+  h+="<path d='M38 44 Q30 50 28 62 Q27 74 30 80 Q34 86 38 88 L38 100 Q44 106 55 107 Q66 106 72 100 L72 88 Q76 86 80 80 Q83 74 82 62 Q80 50 72 44 Q64 40 55 40 Q46 40 38 44 Z' class='body-outline'/>";
+  h+="<line x1='55' y1='44' x2='55' y2='100' class='body-detail'/>";
+  h+="<path d='M38 50 Q42 60 40 72' class='body-detail'/><path d='M72 50 Q68 60 70 72' class='body-detail'/>";
+  h+="<path d='M28 46 Q20 52 18 66 L16 90 Q18 96 24 96 L26 90 Q28 80 30 68 L36 52 Z' class='body-outline'/>";
+  h+="<path d='M82 46 Q90 52 92 66 L94 90 Q92 96 86 96 L84 90 Q82 80 80 68 L74 52 Z' class='body-outline'/>";
+  h+="<path d='M16 90 Q14 104 15 118 L20 120 Q24 106 26 92 Z' class='body-outline'/>";
+  h+="<path d='M94 90 Q96 104 95 118 L90 120 Q86 106 84 92 Z' class='body-outline'/>";
+  h+="<path d='M38 100 Q30 104 28 114 L30 126 Q38 132 55 133 Q72 132 80 126 L82 114 Q80 104 72 100 Z' class='body-outline'/>";
+  h+="<path d='M30 124 Q26 140 26 166 L36 168 Q38 142 40 124 Z' class='body-outline'/>";
+  h+="<path d='M80 124 Q84 140 84 166 L74 168 Q72 142 70 124 Z' class='body-outline'/>";
+  h+="<ellipse cx='31' cy='170' rx='6' ry='5' class='body-outline'/><ellipse cx='79' cy='170' rx='6' ry='5' class='body-outline'/>";
+  h+="<path d='M25 174 Q24 200 26 222 L34 222 L36 174 Z' class='body-outline'/>";
+  h+="<path d='M85 174 Q86 200 84 222 L76 222 L74 174 Z' class='body-outline'/>";
+  h+="<ellipse cx='30' cy='228' rx='10' ry='6' class='body-outline'/><ellipse cx='80' cy='228' rx='10' ry='6' class='body-outline'/>";
+  h+=mz("traps_b","M38 44 Q46 50 55 48 Q64 50 72 44 Q64 38 55 37 Q46 38 38 44 Z M28 48 Q22 54 26 64 L34 62 Q32 54 36 50 Z M82 48 Q88 54 84 64 L76 62 Q78 54 74 50 Z",am);
+  h+=mz("lats_b","M28 62 Q24 74 26 86 L36 84 Q36 72 38 62 Z M82 62 Q86 74 84 86 L74 84 Q74 72 72 62 Z",am);
+  h+=mz("triceps_b","M16 66 Q14 80 16 92 L24 90 Q24 78 26 68 Z M94 66 Q96 80 94 92 L86 90 Q86 78 84 68 Z",am);
+  h+=mz("lowerback_b","M38 84 L72 84 L74 100 L36 100 Z",am);
+  h+=mz("glutes_b","M30 102 Q26 116 28 130 L40 128 Q40 114 42 102 Z M80 102 Q84 116 82 130 L70 128 Q70 114 68 102 Z",am);
+  h+=mz("hamstrings_b","M28 130 Q24 148 26 164 L36 162 Q36 148 38 130 Z M82 130 Q86 148 84 164 L74 162 Q74 148 72 130 Z",am);
+  h+="</svg></div></div>";
+  h+="<div style='text-align:center;font-size:11px;color:var(--mu);margin-bottom:10px'>Tap a highlighted area to see exercises</div>";
+  if(am&&BODY_MUSCLES[am]){
+    var m=BODY_MUSCLES[am];
+    h+="<div class='muscle-panel fd'>";
+    h+="<div class='muscle-panel-header'><div class='sa' style='background:var(--pu)'></div><span style='font-size:15px;font-weight:600'>"+m.label+"</span></div>";
+    h+="<div class='muscle-ex-list'>";
+    for(var i=0;i<m.groups.length;i++){
+      var g=m.groups[i];
+      h+="<div class='equip-group'><div class='equip-lbl'>"+g.equip+"</div>";
+      for(var j=0;j<g.exercises.length;j++)h+="<div class='muscle-ex-item'>"+g.exercises[j]+"</div>";
+      h+="</div>";
+    }
+    h+="</div></div>";
+  }
+  h+="</div>";
+  c.innerHTML=h;
+}
+function mz(id,path,active){return "<path d='"+path+"' class='muscle-area"+(active===id?" active":"")+"' onclick='selectMuscle(\""+id+"\")'/>";}
+function selectMuscle(id){ACTIVE_MUSCLE=ACTIVE_MUSCLE===id?null:id;render()}
+
+// ── Workout Tab ───────────────────────────────────────────────────────────────
+function rWorkout(c){
+  var h="<div class='fd'>";
+  if(!SESSION){
+    h+="<div class='sess-grid'>";
+    var skeys=["lower","upper"];
+    for(var i=0;i<skeys.length;i++){
+      var sk=skeys[i],s=DEFAULTS[sk];
+      h+="<button class='sess-btn "+sk+"' onclick='pickSession(\""+sk+"\")'><div class='sess-ico'>"+s.emoji+"</div><div class='sess-name'>"+s.label+"</div><div class='sess-desc'>"+s.desc+"</div></button>";
+    }
+    h+="</div>";
+  } else {
+    var s=DEFAULTS[SESSION];
+    h+="<div class='flow-header'><button class='back-btn' onclick='goBack()'>&#8592; Sessions</button><button class='clear-btn' onclick='clearWorkout()'>&#8635; Reset</button></div>";
+    h+=wkStretchSec("pre","&#127939; Pre-Workout Warm-Up","var(--gr)",SESSION);
+    // Weights
+    h+="<div class='sec'><div class='sh'><div class='sh-l'><div class='sa' style='background:"+s.color+"'></div><span class='st'>&#127947; Weights</span></div></div><div class='sb'>";
+    h+="<div class='sec-note'>&#128161; Choose one exercise from each muscle group</div>";
+    for(var mi=0;mi<s.muscles.length;mi++){
+      var mg=s.muscles[mi];
+      var exList=getExercises(SESSION,mg.id);
+      h+="<div class='mg-label'>"+mg.label+"</div><div>";
+      for(var ei=0;ei<exList.length;ei++){
+        var ex=exList[ei];
+        var sel=WK_STATE.exercises[mg.id];
+        var isSel=sel&&sel.id===ex.id;
+        var isDone=isSel&&sel.done;
+        var w=getWeight(ex.id);
+        var cls="ex-opt"+(isDone?" done":isSel?" selected":"");
+        h+="<button class='"+cls+"' onclick='pickEx(\""+mg.id+"\",\""+ex.id+"\","+isDone+")'>";
+        h+="<div class='ex-top'><div><div class='ex-name'>"+ex.name+"</div>";
+        h+="<div class='ex-meta'>"+ex.reps+(w?"<span class='ex-weight'>"+w+"</span>":"")+"</div></div>";
+        h+="<div class='ex-tick'>"+(isDone?"&#10003;":"")+"</div></div></button>";
+      }
+      h+="</div>";
+
+    }
+    h+="</div></div>";
+    h+=wkCardioSec(SESSION);
+    h+=wkStretchSec("post","&#129496; Post-Workout Cool-Down","var(--bl)",SESSION);
+  }
+  h+="</div>";
+  c.innerHTML=h;
+}
+
+function wkStretchSec(phase,title,color,sk){
+  var list=getStretches(sk,phase);
+  var h="<div class='sec'><div class='sh'><div class='sh-l'><div class='sa' style='background:"+color+"'></div><span class='st'>"+title+"</span></div></div><div class='sb'>";
+  h+="<div class='sec-note'>&#9200; Aim for 5\u201310 mins</div>";
+  for(var i=0;i<list.length;i++){
+    var item=list[i];
+    var sid=phase+"_"+sk+"_"+item.id;
+    var done=WK_STATE.stretches[sid];
+    var label=item.name;
+    if(item.name==="Plank Hold")label="Plank Hold \u2014 "+plank.sets+" sets \u00d7 "+plank.duration;
+    h+="<div class='stretch-item"+(done?" done":"")+"' onclick='toggleStretch(\""+sid+"\")'>";
+    h+="<div class='s-box'>"+(done?"&#10003;":"")+"</div>";
+    h+="<span class='s-label'>"+label+"</span></div>";
+  }
+  h+="</div></div>";
+  return h;
+}
+
+function wkCardioSec(sk){
+  var cd=getCardio(sk);
+  var sel=WK_STATE.cardio;
+  var h="<div class='sec'><div class='sh'><div class='sh-l'><div class='sa' style='background:var(--bl)'></div><span class='st'>&#127939; Cardio</span></div></div><div class='sb'>";
+  h+="<div class='cardio-toggle'>";
+  h+="<button class='cardio-btn"+(sel==="treadmill"?" on":"")+"' onclick='pickCardio(\"treadmill\")'><span class='c-ico'>&#127939;</span>Treadmill</button>";
+  h+="<button class='cardio-btn"+(sel==="stairmaster"?" on":"")+"' onclick='pickCardio(\"stairmaster\")'><span class='c-ico'>&#129306;</span>StairMaster</button>";
+  h+="</div>";
+  if(sel==="treadmill"){
+    h+="<div class='cardio-info'><div style='font-size:10px;color:var(--bl);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px'>Your Settings</div>";
+    h+="<div class='cardio-stats' style='grid-template-columns:repeat(3,1fr)'>";
+    h+="<div class='c-stat'><div class='c-stat-val'>"+cd.tread_speed+"</div><div class='c-stat-lbl'>Speed</div></div>";
+    h+="<div class='c-stat'><div class='c-stat-val'>"+cd.tread_incline+"</div><div class='c-stat-lbl'>Incline</div></div>";
+    h+="<div class='c-stat'><div class='c-stat-val'>"+cd.tread_time+"<span style='font-size:11px'>m</span></div><div class='c-stat-lbl'>Duration</div></div>";
+    h+="</div><div class='cardio-done"+(WK_STATE.cardioDone?" done":"")+"' onclick='toggleCardioDone()'>";
+    h+="<div class='s-box' style='"+(WK_STATE.cardioDone?"border-color:var(--gr);background:var(--gr);color:#000":"")+"'>"+(WK_STATE.cardioDone?"&#10003;":"")+"</div>";
+    h+="<span style='font-size:13px;color:"+(WK_STATE.cardioDone?"var(--gr)":"#bbb")+"'>Cardio complete</span></div></div>";
+    h+=wkCardioSec.treadmill_end||"";
+  } else if(sel==="stairmaster"){
+    h+="<div class='cardio-info'><div style='font-size:10px;color:var(--bl);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px'>Your Settings</div>";
+    h+="<div class='cardio-stats' style='grid-template-columns:repeat(2,1fr)'>";
+    h+="<div class='c-stat'><div class='c-stat-val'>"+cd.stair_speed+"</div><div class='c-stat-lbl'>Speed</div></div>";
+    h+="<div class='c-stat'><div class='c-stat-val'>"+cd.stair_time+"<span style='font-size:11px'>m</span></div><div class='c-stat-lbl'>Duration</div></div>";
+    h+="</div><div class='cardio-done"+(WK_STATE.cardioDone?" done":"")+"' onclick='toggleCardioDone()'>";
+    h+="<div class='s-box' style='"+(WK_STATE.cardioDone?"border-color:var(--gr);background:var(--gr);color:#000":"")+"'>"+(WK_STATE.cardioDone?"&#10003;":"")+"</div>";
+    h+="<span style='font-size:13px;color:"+(WK_STATE.cardioDone?"var(--gr)":"#bbb")+"'>Cardio complete</span></div></div>";
+  } else {
+    h+="<div style='font-size:12px;color:var(--mu);text-align:center;padding:8px 0'>Select a cardio option above</div>";
+  }
+  h+="</div></div>";
+  return h;
+}
+
+// ── Settings Tab ──────────────────────────────────────────────────────────────
+function rSettings(c){
+  var h="<div class='fd'>";
+  // Themes always visible
+  h+="<div class='sec'><div class='sh'><div class='sh-l'><div class='sa' style='background:var(--pu)'></div><span class='st'>Colour Theme</span></div></div><div class='sb'>";
+  h+="<div class='theme-grid'>";
+  var tks=Object.keys(THEMES);
+  for(var i=0;i<tks.length;i++){
+    var tk=tks[i],tm=THEMES[tk],on=getTheme()===tk;
+    h+="<button class='theme-btn"+(on?" on":"")+"' onclick='setTheme(\""+tk+"\")'>";
+    h+="<div class='theme-swatch' style='background:"+tm.bg2+";border:2px solid "+tm.pu+"'>"+tm.emoji+"</div>";
+    h+=tm.name+"</button>";
+  }
+  h+="</div></div></div>";
+
+  if(!SET_SESSION){
+    // Data backup
+    h+="<div class='sec'><div class='sh'><div class='sh-l'><div class='sa' style='background:var(--gr)'></div><span class='st'>Data Backup</span></div></div><div class='sb'>";
+    h+="<div style='font-size:11px;color:var(--mu);margin-bottom:14px'>Export your workout data to back it up, or import a previously saved file to restore it.</div>";
+    h+="<div class='set-row'><div><div class='set-lbl'>Export Data</div><div class='set-sub'>Download all settings as a JSON file</div></div>";
+    h+="<button onclick='doExport()' style='padding:9px 16px;border-radius:9px;border:none;background:var(--gr);color:#000;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer'>Export</button></div>";
+    h+="<div class='set-row'><div><div class='set-lbl'>Import Data</div><div class='set-sub'>Restore from a previously exported file</div></div>";
+    h+="<button onclick='document.getElementById(\"wo-import\").click()' style='padding:9px 16px;border-radius:9px;border:none;background:rgba(255,255,255,.08);color:var(--tx);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer'>Import</button></div>";
+    h+="</div></div>";
+
+    // Session picker for edit
+    h+="<div class='sec'><div class='sh'><div class='sh-l'><div class='sa' style='background:var(--am)'></div><span class='st'>Edit Workout</span></div></div><div class='sb'>";
+    h+="<div style='font-size:11px;color:var(--mu);margin-bottom:12px'>Choose a session to edit stretches, exercises, weights and cardio settings.</div>";
+    h+="<div class='sess-grid'>";
+    var skeys2=["lower","upper"];
+    for(var i=0;i<skeys2.length;i++){
+      var sk2=skeys2[i],s2=DEFAULTS[sk2];
+      h+="<button class='sess-btn "+sk2+"' onclick='pickSetSession(\""+sk2+"\")'><div class='sess-ico'>"+s2.emoji+"</div><div class='sess-name'>"+s2.label+"</div><div class='sess-desc'>Edit exercises & settings</div></button>";
+    }
+    h+="</div></div></div>";
+  } else {
+    var sk=SET_SESSION,s=DEFAULTS[sk];
+    h+="<div class='flow-header'><button class='back-btn' onclick='backSetSession()'>&#8592; Sessions</button><span style='font-size:13px;font-weight:600;color:var(--tx)'>"+s.emoji+" "+s.label+"</span></div>";
+
+    // Pre stretches
+    h+=editStretchSec(sk,"pre","&#127939; Pre-Workout Warm-Up","var(--gr)");
+
+    // Weights per muscle group
+    h+="<div class='sec'><div class='sh'><div class='sh-l'><div class='sa' style='background:"+s.color+"'></div><span class='st'>&#127947; Weights</span></div></div><div class='sb'>";
+    h+="<div class='sec-note'>&#128161; Choose one exercise from each muscle group</div>";
+    for(var mi=0;mi<s.muscles.length;mi++){
+      var mg=s.muscles[mi];
+      var exList=getExercises(sk,mg.id);
+      if(mi>0)h+="<div class='divider'></div>";
+      h+="<div class='mg-label'>"+mg.label+"</div>";
+      for(var ei=0;ei<exList.length;ei++){
+        var ex=exList[ei];
+        var ek="ex_"+sk+"_"+mg.id+"_"+ex.id;
+        var isOpen=EDIT_STATE[ek];
+        var w=getWeight(ex.id);
+        if(isOpen){
+          h+=editExCard(sk,mg.id,ex,ek,w,ei,exList.length);
+        } else {
+          h+="<div class='edit-card'>";
+          h+="<div class='edit-card-header'><div><div class='edit-card-name'>"+ex.name+"</div><div class='edit-card-meta'>"+ex.reps+(w?" &mdash; <span style=\"color:var(--am)\">"+w+"</span>":"")+"</div></div>";
+          h+="<div class='edit-card-btns'>";
+          h+="<button class='arr-btn' onclick='moveEx(\""+sk+"\",\""+mg.id+"\","+ei+",-1)' "+(ei===0?"disabled":"")+">&uarr;</button>";
+          h+="<button class='arr-btn' onclick='moveEx(\""+sk+"\",\""+mg.id+"\","+ei+",1)' "+(ei===exList.length-1?"disabled":"")+">&darr;</button>";
+          h+="<button class='icon-btn edit' onclick='openEdit(\""+ek+"\")'>"+editSvg()+"</button>";
+          h+="<button class='icon-btn del' onclick='delEx(\""+sk+"\",\""+mg.id+"\",\""+ex.id+"\")'>"+delSvg()+"</button>";
+          h+="</div></div></div>";
+        }
+      }
+      h+="<div class='add-row'><input class='add-inp' id='add-ex-"+sk+"-"+mg.id+"' type='text' placeholder='New exercise name...' /><button class='add-btn-g' onclick='addEx(\""+sk+"\",\""+mg.id+"\")'>+ Add</button></div>";
+    }
+    h+="</div></div>";
+
+    // Cardio
+    var cd=getCardio(sk);
+    h+="<div class='sec'><div class='sh'><div class='sh-l'><div class='sa' style='background:var(--bl)'></div><span class='st'>&#127939; Cardio Settings</span></div></div><div class='sb'>";
+    h+="<div class='set-section-lbl'>&#127939; Treadmill</div>";
+    h+=setRow("Speed",cd.tread_speed,"e.g. 5","saveCardioField(\""+sk+"\",\"tread_speed\",this.value)");
+    h+=setRow("Incline",cd.tread_incline,"e.g. 5","saveCardioField(\""+sk+"\",\"tread_incline\",this.value)");
+    h+=setRow("Duration (mins)",cd.tread_time,"e.g. 20","saveCardioField(\""+sk+"\",\"tread_time\",this.value)");
+    h+="<div class='set-section-lbl'>&#129306; StairMaster</div>";
+    h+=setRow("Speed",cd.stair_speed,"e.g. 4","saveCardioField(\""+sk+"\",\"stair_speed\",this.value)");
+    h+=setRow("Duration (mins)",cd.stair_time,"e.g. 10","saveCardioField(\""+sk+"\",\"stair_time\",this.value)");
+    h+="</div></div>";
+
+    // Post stretches
+    h+=editStretchSec(sk,"post","&#129496; Post-Workout Cool-Down","var(--bl)");
+
+
+  }
+  h+="</div>";
+  c.innerHTML=h;
+}
+
+function editExCard(sk,mgId,ex,ek,w,idx,total){
+  var h="<div class='edit-card' style='border-color:var(--pu);background:rgba(167,139,250,.06)'>";
+  h+="<div class='edit-fields'>";
+  h+="<div class='ef-row'><div class='ef-lbl'>Exercise Name</div><input class='ef-inp' id='ef-name-"+ek+"' type='text' value='"+ex.name.replace(/'/g,"&#39;")+"'/></div>";
+  h+="<div class='ef-row'><div class='ef-lbl'>Sets & Reps</div><input class='ef-inp' id='ef-reps-"+ek+"' type='text' value='"+ex.reps.replace(/'/g,"&#39;")+"'/></div>";
+  h+="<div class='ef-row'><div class='ef-lbl'>Working Weight</div><input class='ef-inp' id='ef-wt-"+ek+"' type='text' value='"+w+"' placeholder='e.g. 20kg'/></div>";
+  h+="<div class='ef-save-row'>";
+  h+="<button class='ef-save-btn' style='background:var(--pu);color:#fff' onclick='saveEx(\""+sk+"\",\""+mgId+"\",\""+ex.id+"\",\""+ek+"\")'>Save</button>";
+  h+="<button class='ef-save-btn' style='background:rgba(255,255,255,.08);color:var(--tx)' onclick='closeEdit(\""+ek+"\")'>Cancel</button>";
+  h+="</div></div></div>";
+  return h;
+}
+
+function editStretchSec(sk,phase,title,color){
+  var list=getStretches(sk,phase);
+  var h="<div class='sec'><div class='sh'><div class='sh-l'><div class='sa' style='background:"+color+"'></div><span class='st'>"+title+"</span></div></div><div class='sb'>";
+  for(var i=0;i<list.length;i++){
+    var it=list[i];
+    var sek="str_"+sk+"_"+phase+"_"+it.id;
+    var isOpen=EDIT_STATE[sek];
+    if(isOpen){
+      h+="<div class='edit-card' style='border-color:"+color+";background:rgba(167,139,250,.04);margin-bottom:8px'>";
+      h+="<div class='edit-fields'>";
+      h+="<div class='ef-row'><div class='ef-lbl'>Stretch Name</div><input class='ef-inp' id='ef-str-"+sek+"' type='text' value='"+it.name.replace(/'/g,"&#39;").replace(/"/g,"&quot;")+"'/></div>";
+      h+="<div class='ef-save-row'>";
+      h+="<button class='ef-save-btn' style='background:var(--gr);color:#000' onclick='saveStr(\""+sk+"\",\""+phase+"\",\""+it.id+"\",\""+sek+"\")'>Save</button>";
+      h+="<button class='ef-save-btn' style='background:rgba(255,255,255,.08);color:var(--tx)' onclick='closeEdit(\""+sek+"\")'>Cancel</button>";
+      h+="</div></div></div>";
+    } else {
+      h+="<div class='edit-card'>";
+      h+="<div class='edit-card-header'><div class='edit-card-name' style='font-size:13px;font-weight:400'>"+it.name+"</div>";
+      h+="<div class='edit-card-btns'>";
+      h+="<button class='arr-btn' onclick='moveStr(\""+sk+"\",\""+phase+"\","+i+",-1)' "+(i===0?"disabled":"")+">&uarr;</button>";
+      h+="<button class='arr-btn' onclick='moveStr(\""+sk+"\",\""+phase+"\","+i+",1)' "+(i===list.length-1?"disabled":"")+">&darr;</button>";
+      h+="<button class='icon-btn edit' onclick='openEdit(\""+sek+"\")'>"+editSvg()+"</button>";
+      h+="<button class='icon-btn del' onclick='delStr(\""+sk+"\",\""+phase+"\",\""+it.id+"\")'>"+delSvg()+"</button>";
+      h+="</div></div></div>";
+    }
+  }
+  h+="<div class='add-row'><input class='add-inp' id='add-str-"+sk+"-"+phase+"' type='text' placeholder='New stretch name...' /><button class='add-btn-g' onclick='addStr(\""+sk+"\",\""+phase+"\")'>+ Add</button></div>";
+  h+="</div></div>";
+  return h;
+}
+
+function setRow(label,val,ph,onchange){
+  return "<div class='set-row'><div class='set-lbl'>"+label+"</div><input class='set-inp' type='text' placeholder='"+ph+"' value='"+val+"' onchange='"+onchange+"'/></div>";
+}
+function editSvg(){return "<svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><path d='M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7'/><path d='M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z'/></svg>"}
+function delSvg(){return "<svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><polyline points='3 6 5 6 21 6'/><path d='M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6'/><path d='M10 11v6M14 11v6'/><path d='M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'/></svg>"}
+
+// ── Workout Actions ───────────────────────────────────────────────────────────
+function pickSession(sk){SESSION=sk;WK_STATE={stretches:{},exercises:{},cardio:null,cardioDone:false};render()}
+function goBack(){SESSION=null;render()}
+function clearWorkout(){WK_STATE={stretches:{},exercises:{},cardio:null,cardioDone:false};showToast("Workout reset \u2713");render()}
+function toggleStretch(key){WK_STATE.stretches[key]=!WK_STATE.stretches[key];render()}
+function pickEx(mgId,exId,isDone){
+  var cur=WK_STATE.exercises[mgId];
+  WK_STATE.exercises[mgId]=(cur&&cur.id===exId)?{id:exId,done:!isDone}:{id:exId,done:false};
+  render();
+}
+function pickCardio(type){WK_STATE.cardio=WK_STATE.cardio===type?null:type;WK_STATE.cardioDone=false;render()}
+function toggleCardioDone(){WK_STATE.cardioDone=!WK_STATE.cardioDone;render()}
+
+// ── Settings Actions ──────────────────────────────────────────────────────────
+function pickSetSession(sk){SET_SESSION=sk;EDIT_STATE={};render()}
+function backSetSession(){SET_SESSION=null;EDIT_STATE={};render()}
+function openEdit(key){EDIT_STATE[key]=true;render();setTimeout(function(){var el=document.getElementById("ef-name-"+key)||document.getElementById("ef-str-"+key);if(el)el.focus()},50)}
+function closeEdit(key){delete EDIT_STATE[key];render()}
+
+function saveEx(sk,mgId,exId,ek,isPlank){
+  var repsEl=document.getElementById("ef-reps-"+ek);
+  var list=getExercises(sk,mgId);
+  for(var i=0;i<list.length;i++){
+    if(list[i].id===exId){
+      if(!isPlank){
+        var nameEl=document.getElementById("ef-name-"+ek);
+        if(!nameEl||!nameEl.value.trim())return;
+        list[i].name=nameEl.value.trim();
+        var wtEl=document.getElementById("ef-wt-"+ek);
+        if(wtEl)saveWeight(exId,wtEl.value);
+      }
+      if(repsEl&&repsEl.value.trim())list[i].reps=repsEl.value.trim();
+      break;
+    }
+  }
+  saveExercises(sk,mgId,list);
+  delete EDIT_STATE[ek];
+  showToast("Saved \u2713");render();
+}
+function delEx(sk,mgId,exId){
+  if(!confirm("Delete this exercise?"))return;
+  var list=getExercises(sk,mgId).filter(function(e){return e.id!==exId});
+  saveExercises(sk,mgId,list);showToast("Deleted \u2713");render();
+}
+function moveEx(sk,mgId,idx,dir){
+  var list=getExercises(sk,mgId);
+  var ni=idx+dir;
+  if(ni<0||ni>=list.length)return;
+  var tmp=list[idx];list[idx]=list[ni];list[ni]=tmp;
+  saveExercises(sk,mgId,list);render();
+}
+function addEx(sk,mgId){
+  var inp=document.getElementById("add-ex-"+sk+"-"+mgId);
+  if(!inp||!inp.value.trim()){showToast("Enter a name first");return}
+  var def=DEFAULTS[sk];
+  var defaultReps="3 sets \u00d7 12 reps";
+  for(var i=0;i<def.muscles.length;i++){if(def.muscles[i].id===mgId&&def.muscles[i].exercises.length>0){defaultReps=def.muscles[i].exercises[0].reps;break}}
+  var list=getExercises(sk,mgId);
+  list.push({id:genId(),name:inp.value.trim(),reps:defaultReps});
+  saveExercises(sk,mgId,list);showToast("Added \u2713");render();
+}
+
+function saveStr(sk,phase,strId,sek){
+  var el=document.getElementById("ef-str-"+sek);
+  if(!el||!el.value.trim())return;
+  var list=getStretches(sk,phase);
+  for(var i=0;i<list.length;i++){if(list[i].id===strId){list[i].name=el.value.trim();break}}
+  saveStretches(sk,phase,list);delete EDIT_STATE[sek];showToast("Saved \u2713");render();
+}
+function delStr(sk,phase,strId){
+  if(!confirm("Delete this stretch?"))return;
+  var list=getStretches(sk,phase).filter(function(s){return s.id!==strId});
+  saveStretches(sk,phase,list);showToast("Deleted \u2713");render();
+}
+function moveStr(sk,phase,idx,dir){
+  var list=getStretches(sk,phase);
+  var ni=idx+dir;
+  if(ni<0||ni>=list.length)return;
+  var tmp=list[idx];list[idx]=list[ni];list[ni]=tmp;
+  saveStretches(sk,phase,list);render();
+}
+function addStr(sk,phase){
+  var inp=document.getElementById("add-str-"+sk+"-"+phase);
+  if(!inp||!inp.value.trim()){showToast("Enter a name first");return}
+  var list=getStretches(sk,phase);
+  list.push({id:genId(),name:inp.value.trim()});
+  saveStretches(sk,phase,list);showToast("Added \u2713");render();
+}
+
+function saveCardioField(sk,field,val){
+  var cd=getCardio(sk);cd[field]=val.trim();saveCardio(sk,cd);showToast("Saved \u2713");
+}
+
+
+// ── Export / Import ───────────────────────────────────────────────────────────
+function doExport(){
+  var data={workoutData:sto(),theme:getTheme(),exportedAt:new Date().toISOString()};
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  var today=new Date();
+  var dateStr=today.getFullYear()+"-"+(today.getMonth()+1 < 10?"0":"")+(today.getMonth()+1)+"-"+(today.getDate()<10?"0":"")+today.getDate();
+  a.href=url;a.download="workout-backup-"+dateStr+".json";
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast("Exported \u2713");
+}
+function doImport(event){
+  var file=event.target.files[0];if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      var data=JSON.parse(e.target.result);
+      if(data.workoutData){sav(data.workoutData);}
+      if(data.theme){applyTheme(data.theme);}
+      showToast("Imported \u2713");
+      render();
+    }catch(err){showToast("Import failed \u2014 invalid file");}
+    event.target.value="";
+  };
+  reader.readAsText(file);
+}
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+applyTheme(getTheme());
+render();
+if("serviceWorker"in navigator){try{navigator.serviceWorker.register("sw.js")}catch(e){}}
+</script>
+</body>
+</html>
